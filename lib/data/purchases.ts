@@ -11,6 +11,7 @@ export type PurchaseRow = {
   branchName: string;
   itemCount: number;
   total: number;
+  discount: number;
   notes: string | null;
 };
 
@@ -37,6 +38,7 @@ export async function getPurchases(page: PageArgs, q?: string): Promise<Paginate
         createdAt: true,
         dueDate: true,
         total: true,
+        discount: true,
         notes: true,
         supplier: { select: { name: true } },
         branch: { select: { name: true } },
@@ -54,6 +56,7 @@ export async function getPurchases(page: PageArgs, q?: string): Promise<Paginate
     branchName: p.branch.name,
     itemCount: p.items.length,
     total: p.total.toNumber(),
+    discount: p.discount.toNumber(),
     notes: p.notes,
   }));
 
@@ -69,6 +72,7 @@ export type PurchaseDetail = {
   supplierName: string;
   branchName: string;
   total: number;
+  discount: number;
   items: {
     partId: string;
     partName: string;
@@ -87,6 +91,7 @@ export async function getPurchaseDetail(id: string): Promise<PurchaseDetail | nu
       dueDate: true,
       notes: true,
       total: true,
+      discount: true,
       branchId: true,
       supplier: { select: { name: true } },
       branch: { select: { name: true } },
@@ -110,6 +115,7 @@ export async function getPurchaseDetail(id: string): Promise<PurchaseDetail | nu
     supplierName: purchase.supplier.name,
     branchName: purchase.branch.name,
     total: purchase.total.toNumber(),
+    discount: purchase.discount.toNumber(),
     items: purchase.items.map((i) => ({
       partId: i.part.id,
       partName: i.part.name,

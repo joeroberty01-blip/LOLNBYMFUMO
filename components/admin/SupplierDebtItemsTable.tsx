@@ -126,6 +126,7 @@ export function SupplierDebtItemsTable({
                         </Td>
                         <Td className="text-right text-sm tabular-nums text-secondary">
                           Jumla: {currency.format(it.total)}
+                          {it.discount > 0 && ` (Discount: ${currency.format(it.discount)})`}
                         </Td>
                         <Td className="text-right text-sm font-medium tabular-nums text-danger">
                           Deni: {currency.format(it.remaining)}

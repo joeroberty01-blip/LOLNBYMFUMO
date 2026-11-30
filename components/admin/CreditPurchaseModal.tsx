@@ -53,6 +53,7 @@ export function CreditPurchaseModal({
   const [purchaseDate, setPurchaseDate] = useState(todayISO());
   const [dueDate, setDueDate] = useState("");
   const [notes, setNotes] = useState("");
+  const [discount, setDiscount] = useState(0);
   const [items, setItems] = useState<ItemRow[]>([
     { key: crypto.randomUUID(), partId: "", label: "", quantity: 1, unitCost: 0 },
   ]);
@@ -67,10 +68,11 @@ export function CreditPurchaseModal({
     return map;
   }, [parts]);
 
-  const total = useMemo(
+  const itemsTotal = useMemo(
     () => items.reduce((sum, it) => sum + it.quantity * it.unitCost, 0),
     [items]
   );
+  const total = Math.max(0, itemsTotal - discount);
 
   function updateItem(key: string, patch: Partial<ItemRow>) {
     setItems((prev) => prev.map((it) => (it.key === key ? { ...it, ...patch } : it)));
@@ -141,6 +143,7 @@ export function CreditPurchaseModal({
       purchaseDate: purchaseDate || undefined,
       dueDate: dueDate || undefined,
       notes: notes.trim() || undefined,
+      discount: discount || undefined,
       items: validItems().map((it) => ({
         partId: it.partId,
         quantity: it.quantity,
@@ -222,6 +225,16 @@ export function CreditPurchaseModal({
               placeholder={t.adminCatalog.purchases.notesPlaceholder}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
+            />
+          </div>
+          <div>
+            <Label>{t.adminCatalog.purchases.discount}</Label>
+            <Input
+              type="number"
+              min={0}
+              step="any"
+              value={discount}
+              onChange={(e) => setDiscount(Number(e.target.value))}
             />
           </div>
         </div>
@@ -310,6 +323,12 @@ export function CreditPurchaseModal({
 
         <div className="flex items-center justify-between border-t border-border pt-4">
           <div>
+            {discount > 0 && (
+              <p className="text-xs text-secondary">
+                {t.adminCatalog.purchases.itemsTotal}: {currency.format(itemsTotal)} −{" "}
+                {t.adminCatalog.purchases.discount}: {currency.format(discount)}
+              </p>
+            )}
             <p className="text-xs text-secondary">{t.adminCatalog.purchases.totalAmount}</p>
             <p className="text-xl font-semibold text-danger tabular-nums">{currency.format(total)}</p>
             <p className="text-xs text-warning">⚠ {t.adminCatalog.purchases.payableWarning}</p>
@@ -340,6 +359,9 @@ export function CreditPurchaseModal({
             { label: t.adminCatalog.purchases.supplierName, value: supplierName },
             { label: t.adminCatalog.purchases.branch, value: branchName },
             { label: t.adminCatalog.purchases.itemsReceived, value: String(validItems().length) },
+            ...(discount > 0
+              ? [{ label: t.adminCatalog.purchases.discount, value: currency.format(discount) }]
+              : []),
             { label: t.adminCatalog.purchases.totalAmount, value: currency.format(total), emphasis: true },
           ]}
           warning={t.adminCatalog.purchases.payableWarning}

@@ -385,11 +385,11 @@ export async function restoreBackupData(
     data.purchases,
     (chunk) =>
       Prisma.sql`
-        INSERT INTO "Purchase" ("id","supplierId","branchId","userId","total","dueDate","notes","createdAt")
+        INSERT INTO "Purchase" ("id","supplierId","branchId","userId","total","discount","dueDate","notes","createdAt")
         VALUES ${Prisma.join(
           chunk.map(
             (r) =>
-              Prisma.sql`(${r.id as string}, ${r.supplierId as string}, ${r.branchId as string}, ${r.userId as string}, ${r.total as string}::numeric, ${toDate(r.dueDate)}, ${(r.notes as string | null) ?? null}, ${toDate(r.createdAt) ?? new Date()})`
+              Prisma.sql`(${r.id as string}, ${r.supplierId as string}, ${r.branchId as string}, ${r.userId as string}, ${r.total as string}::numeric, ${(r.discount as string | undefined) ?? "0"}::numeric, ${toDate(r.dueDate)}, ${(r.notes as string | null) ?? null}, ${toDate(r.createdAt) ?? new Date()})`
           )
         )}
         ON CONFLICT ("id") DO NOTHING
@@ -403,6 +403,7 @@ export async function restoreBackupData(
           branchId: r.branchId as string,
           userId: r.userId as string,
           total: r.total as string,
+          discount: (r.discount as string | undefined) ?? "0",
           dueDate: toDate(r.dueDate),
           notes: (r.notes as string | null) ?? null,
           createdAt: toDate(r.createdAt) ?? undefined,

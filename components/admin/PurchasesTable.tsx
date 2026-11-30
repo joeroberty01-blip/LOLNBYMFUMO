@@ -64,6 +64,7 @@ export function PurchasesTable({
             <Th>{t.adminCatalog.purchases.supplierName}</Th>
             <Th>{t.adminCatalog.purchases.branch}</Th>
             <Th className="text-right">{t.adminCatalog.purchases.itemsReceived}</Th>
+            <Th className="text-right">{t.adminCatalog.purchases.discount}</Th>
             <Th className="text-right">{t.common.total}</Th>
             <Th>{t.adminCatalog.purchases.dueDate}</Th>
             <Th>{t.adminCatalog.purchases.notes}</Th>
@@ -77,6 +78,9 @@ export function PurchasesTable({
               <Td className="font-medium text-primary">{r.supplierName}</Td>
               <Td>{r.branchName}</Td>
               <Td className="text-right tabular-nums">{r.itemCount}</Td>
+              <Td className="text-right tabular-nums">
+                {r.discount > 0 ? currency.format(r.discount) : "—"}
+              </Td>
               <Td className="text-right tabular-nums">{currency.format(r.total)}</Td>
               <Td className="text-secondary">
                 {r.dueDate ? r.dueDate.toLocaleDateString("sw-TZ") : "—"}

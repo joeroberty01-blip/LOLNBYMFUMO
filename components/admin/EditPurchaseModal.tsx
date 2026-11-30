@@ -45,6 +45,7 @@ export function EditPurchaseModal({
   const [branchName, setBranchName] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [notes, setNotes] = useState("");
+  const [discount, setDiscount] = useState(0);
   const [items, setItems] = useState<ItemRow[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -63,6 +64,7 @@ export function EditPurchaseModal({
       setBranchName(detail.branchName);
       setDueDate(toDateInputValue(detail.dueDate));
       setNotes(detail.notes ?? "");
+      setDiscount(detail.discount);
       setItems(
         detail.items.map((it) => ({
           key: crypto.randomUUID(),
@@ -85,10 +87,11 @@ export function EditPurchaseModal({
     return map;
   }, [parts]);
 
-  const total = useMemo(
+  const itemsTotal = useMemo(
     () => items.reduce((sum, it) => sum + it.quantity * it.unitCost, 0),
     [items]
   );
+  const total = Math.max(0, itemsTotal - discount);
 
   function updateItem(key: string, patch: Partial<ItemRow>) {
     setItems((prev) => prev.map((it) => (it.key === key ? { ...it, ...patch } : it)));
@@ -132,6 +135,7 @@ export function EditPurchaseModal({
     const result = await updatePurchase(purchaseId, {
       dueDate: dueDate || undefined,
       notes: notes.trim() || undefined,
+      discount: discount || undefined,
       items: validItems().map((it) => ({
         partId: it.partId,
         quantity: it.quantity,
@@ -183,6 +187,16 @@ export function EditPurchaseModal({
                   placeholder={t.adminCatalog.purchases.notesPlaceholder}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label>{t.adminCatalog.purchases.discount}</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  step="any"
+                  value={discount}
+                  onChange={(e) => setDiscount(Number(e.target.value))}
                 />
               </div>
             </div>
@@ -268,6 +282,12 @@ export function EditPurchaseModal({
 
             <div className="flex items-center justify-between border-t border-border pt-4">
               <div>
+                {discount > 0 && (
+                  <p className="text-xs text-secondary">
+                    {t.adminCatalog.purchases.itemsTotal}: {currency.format(itemsTotal)} −{" "}
+                    {t.adminCatalog.purchases.discount}: {currency.format(discount)}
+                  </p>
+                )}
                 <p className="text-xs text-secondary">{t.adminCatalog.purchases.totalAmount}</p>
                 <p className="text-xl font-semibold text-danger tabular-nums">
                   {currency.format(total)}
@@ -293,6 +313,9 @@ export function EditPurchaseModal({
             { label: t.adminCatalog.purchases.supplierName, value: supplierName },
             { label: t.adminCatalog.purchases.branch, value: branchName },
             { label: t.adminCatalog.purchases.itemsReceived, value: String(validItems().length) },
+            ...(discount > 0
+              ? [{ label: t.adminCatalog.purchases.discount, value: currency.format(discount) }]
+              : []),
             {
               label: t.adminCatalog.purchases.totalAmount,
               value: currency.format(total),

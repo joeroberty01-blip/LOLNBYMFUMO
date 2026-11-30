@@ -132,13 +132,14 @@ export default async function CreditPurchasesPage({
         <div className="flex flex-col gap-8">
           <ListToolbar
             filename="supplier-debts"
-            headers={["Supplier", "Phone", "Date", "Branch", "Purchase Total", "Outstanding"]}
+            headers={["Supplier", "Phone", "Date", "Branch", "Discount", "Purchase Total", "Outstanding"]}
             rows={supplierDebtors.flatMap((d) =>
               d.items.map((it) => [
                 d.name,
                 d.phone ?? "",
                 it.createdAt.toLocaleDateString("sw-TZ"),
                 it.branchName,
+                it.discount,
                 it.total,
                 it.remaining,
               ])
@@ -160,12 +161,13 @@ export default async function CreditPurchasesPage({
             </div>
             <ListToolbar
               filename="purchases"
-              headers={["Date", "Supplier", "Branch", "Items", "Total", "Due Date", "Notes"]}
+              headers={["Date", "Supplier", "Branch", "Items", "Discount", "Total", "Due Date", "Notes"]}
               rows={purchases.rows.map((p) => [
                 p.createdAt.toLocaleDateString("sw-TZ"),
                 p.supplierName,
                 p.branchName,
                 p.itemCount,
+                p.discount,
                 p.total,
                 p.dueDate ? p.dueDate.toLocaleDateString("sw-TZ") : "",
                 p.notes ?? "",

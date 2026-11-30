@@ -104,7 +104,13 @@ export function PurchaseDetailModal({
               </TBody>
             </Table>
 
-            <div className="mt-4 flex justify-between border-t border-border pt-3 font-semibold text-primary">
+            {detail.discount > 0 && (
+              <div className="mt-3 flex justify-between text-sm text-secondary">
+                <span>{t.adminCatalog.purchases.discount}</span>
+                <span className="tabular-nums">−{currency.format(detail.discount)}</span>
+              </div>
+            )}
+            <div className="mt-2 flex justify-between border-t border-border pt-3 font-semibold text-primary">
               <span>{t.adminCatalog.purchases.totalAmount}</span>
               <span className="tabular-nums">{currency.format(detail.total)}</span>
             </div>

@@ -496,7 +496,14 @@ model Purchase {
   supplierId String
   branchId   String
   userId     String
+  /// Net amount owed to the supplier for this purchase (items total minus discount) -- this is
+  /// what Supplier.balance is actually incremented by, so every remaining-debt calculation
+  /// elsewhere keeps working unchanged. discount is stored separately only so it can be shown
+  /// and edited on its own.
   total      Decimal   @db.Decimal(12, 2)
+  /// A discount the supplier gave on this purchase (e.g. a bulk/loyalty discount), subtracted
+  /// from the items total to get `total` above. Zero when none was given.
+  discount   Decimal   @default(0) @db.Decimal(12, 2)
   /// When payment is due to the supplier for this purchase — informational only, nothing
   /// currently automates against it (no overdue reminders/reports yet).
   dueDate    DateTime?

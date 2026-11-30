@@ -58,7 +58,8 @@ export async function createCreditPurchase(input: CreditPurchaseInput): Promise<
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0]?.message ?? "Data si sahihi" };
   }
-  const { supplierName, supplierPhone, branchId, purchaseDate, dueDate, notes, items } = parsed.data;
+  const { supplierName, supplierPhone, branchId, purchaseDate, dueDate, notes, discount, items } =
+    parsed.data;
 
   const branch = await prisma.branch.findUnique({ where: { id: branchId } });
   if (!branch) return { success: false, error: "Branch haipo" };
@@ -69,7 +70,12 @@ export async function createCreditPurchase(input: CreditPurchaseInput): Promise<
     return { success: false, error: "Baadhi ya products hazipo tena" };
   }
 
-  const total = items.reduce((sum, it) => sum + it.quantity * it.unitCost, 0);
+  const itemsTotal = items.reduce((sum, it) => sum + it.quantity * it.unitCost, 0);
+  const discountAmount = discount ?? 0;
+  if (discountAmount > itemsTotal) {
+    return { success: false, error: "Discount haiwezi kuzidi jumla ya items" };
+  }
+  const total = itemsTotal - discountAmount;
 
   try {
     const purchaseId = await prisma.$transaction(async (tx) => {
@@ -94,6 +100,7 @@ export async function createCreditPurchase(input: CreditPurchaseInput): Promise<
           branchId,
           userId: session.user.id,
           total,
+          discount: discountAmount,
           createdAt: purchaseDate ? new Date(`${purchaseDate}T00:00:00`) : undefined,
           dueDate: dueDate ? new Date(`${dueDate}T00:00:00`) : null,
           notes: notes ?? null,
@@ -125,7 +132,7 @@ export async function createCreditPurchase(input: CreditPurchaseInput): Promise<
         action: "PURCHASE_CREATED",
         entityType: "Purchase",
         entityId: purchase.id,
-        metadata: { supplierId: supplier.id, branchId, total, items: items.length },
+        metadata: { supplierId: supplier.id, branchId, total, discount: discountAmount, items: items.length },
       });
 
       return purchase.id;
@@ -173,7 +180,7 @@ export async function updatePurchase(
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0]?.message ?? "Data si sahihi" };
   }
-  const { dueDate, notes, items } = parsed.data;
+  const { dueDate, notes, discount, items } = parsed.data;
 
   const purchase = await prisma.purchase.findUnique({ where: { id: purchaseId }, include: { items: true } });
   if (!purchase) return { success: false, error: "Purchase haipo" };
@@ -184,7 +191,12 @@ export async function updatePurchase(
     return { success: false, error: "Baadhi ya products hazipo tena" };
   }
 
-  const newTotal = items.reduce((sum, it) => sum + it.quantity * it.unitCost, 0);
+  const newItemsTotal = items.reduce((sum, it) => sum + it.quantity * it.unitCost, 0);
+  const newDiscount = discount ?? 0;
+  if (newDiscount > newItemsTotal) {
+    return { success: false, error: "Discount haiwezi kuzidi jumla ya items" };
+  }
+  const newTotal = newItemsTotal - newDiscount;
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -205,6 +217,7 @@ export async function updatePurchase(
         where: { id: purchaseId },
         data: {
           total: newTotal,
+          discount: newDiscount,
           dueDate: dueDate ? new Date(`${dueDate}T00:00:00`) : null,
           notes: notes ?? null,
           items: {
@@ -234,7 +247,12 @@ export async function updatePurchase(
         action: "PURCHASE_UPDATED",
         entityType: "Purchase",
         entityId: purchaseId,
-        metadata: { supplierId: purchase.supplierId, branchId: purchase.branchId, total: newTotal },
+        metadata: {
+          supplierId: purchase.supplierId,
+          branchId: purchase.branchId,
+          total: newTotal,
+          discount: newDiscount,
+        },
       });
     });
   } catch (e) {

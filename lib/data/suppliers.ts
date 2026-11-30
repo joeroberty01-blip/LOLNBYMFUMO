@@ -41,6 +41,7 @@ export type SupplierDebtItem = {
   createdAt: Date;
   branchName: string;
   total: number;
+  discount: number;
   remaining: number;
   dueDate: Date | null;
   notes: string | null;
@@ -76,6 +77,7 @@ export async function getSupplierDebtItems(): Promise<SupplierDebtGroup[]> {
         id: true,
         createdAt: true,
         total: true,
+        discount: true,
         dueDate: true,
         notes: true,
         supplierId: true,
@@ -128,6 +130,7 @@ export async function getSupplierDebtItems(): Promise<SupplierDebtGroup[]> {
         createdAt: p.createdAt,
         branchName: p.branch.name,
         total: p.total.toNumber(),
+        discount: p.discount.toNumber(),
         remaining: fromCents(remainingCents),
         dueDate: p.dueDate,
         notes: p.notes,
