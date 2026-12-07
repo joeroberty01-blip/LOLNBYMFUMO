@@ -287,6 +287,21 @@ export async function deletePurchase(purchaseId: string): Promise<SimpleResult> 
   });
   if (!purchase) return { success: false, error: "Purchase haipo" };
 
+  // A payment recorded specifically against this purchase (PayInvoicesButton's per-purchase
+  // allocation) already reduced the supplier's balance once. Deleting the purchase anyway would
+  // subtract its full total a second time (pushing balance artificially negative) AND orphan the
+  // payment -- its purchaseId is nullable with ON DELETE SET NULL, so it would silently become an
+  // unallocated lump sum that settles against a DIFFERENT purchase of this supplier instead. Must
+  // be reversed first (deleteSupplierPayment in lib/actions/suppliers.ts), not deleted alongside it.
+  const allocatedPayment = await prisma.supplierPayment.findFirst({ where: { purchaseId } });
+  if (allocatedPayment) {
+    return {
+      success: false,
+      error:
+        "Purchase hii ina malipo yaliyorekodiwa dhidi yake — rudisha (reverse) malipo hayo kwanza kabla ya kuifuta purchase.",
+    };
+  }
+
   try {
     await prisma.$transaction(async (tx) => {
       for (const item of purchase.items) {
