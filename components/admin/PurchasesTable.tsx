@@ -9,6 +9,7 @@ import { useTranslations } from "@/lib/i18n/I18nProvider";
 import { Table, THead, THeadRow, Th, TBody, Tr, Td } from "@/components/ui/Table";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PurchaseDetailModal } from "@/components/admin/PurchaseDetailModal";
 import { EditPurchaseModal } from "@/components/admin/EditPurchaseModal";
 
@@ -29,23 +30,22 @@ export function PurchasesTable({
   const router = useRouter();
   const [viewing, setViewing] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<PurchaseRow | null>(null);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  function handleDelete(id: string) {
-    const confirmed = window.confirm(t.common.archiveConfirm);
-    if (!confirmed) return;
-
+  function confirmDelete() {
+    if (!pendingDelete) return;
+    const id = pendingDelete.id;
     setError(null);
-    setPendingId(id);
     startTransition(async () => {
       const result = await deletePurchase(id);
-      setPendingId(null);
       if (!result.success) {
+        setPendingDelete(null);
         setError(result.error);
         return;
       }
+      setPendingDelete(null);
       router.refresh();
     });
   }
@@ -98,8 +98,8 @@ export function PurchasesTable({
                     <Button
                       type="button"
                       variant="danger"
-                      disabled={isPending && pendingId === r.id}
-                      onClick={() => handleDelete(r.id)}
+                      disabled={isPending && pendingDelete?.id === r.id}
+                      onClick={() => setPendingDelete(r)}
                     >
                       {t.common.delete}
                     </Button>
@@ -120,6 +120,27 @@ export function PurchasesTable({
           purchaseId={editingId}
           parts={parts}
           onClose={() => setEditingId(null)}
+        />
+      )}
+
+      {pendingDelete && (
+        <ConfirmDialog
+          title={`Futa purchase ya ${pendingDelete.supplierName}?`}
+          lines={[
+            { label: t.adminCatalog.purchases.supplierName, value: pendingDelete.supplierName },
+            { label: t.common.date, value: pendingDelete.createdAt.toLocaleDateString("sw-TZ") },
+            {
+              label: t.common.total,
+              value: currency.format(pendingDelete.total),
+              emphasis: true,
+            },
+          ]}
+          warning="Hii itarudisha stock iliyoongezwa na deni la supplier kutoka kwenye purchase hii — hairudishiki. Haitafanya kazi kama purchase hii ina malipo yaliyorekodiwa dhidi yake."
+          confirmLabel={t.common.delete}
+          confirmVariant="danger"
+          isSubmitting={isPending}
+          onConfirm={confirmDelete}
+          onCancel={() => setPendingDelete(null)}
         />
       )}
     </>
