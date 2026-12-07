@@ -198,6 +198,24 @@ export async function updatePurchase(
   }
   const newTotal = newItemsTotal - newDiscount;
 
+  // Reversing-and-reapplying the total (below) keeps the supplier's overall balance correct no
+  // matter what -- but if a payment was already recorded specifically against THIS purchase
+  // (PayInvoicesButton's per-purchase allocation), shrinking the total below what that payment
+  // already covers would make this one purchase look overpaid/negative wherever its own
+  // remaining balance is shown (e.g. getOpenPurchasesForSupplier). Block that rather than let it
+  // through silently.
+  const allocatedCents = await prisma.supplierPayment.aggregate({
+    where: { purchaseId },
+    _sum: { amount: true },
+  });
+  const allocatedTotal = allocatedCents._sum.amount?.toNumber() ?? 0;
+  if (newTotal < allocatedTotal) {
+    return {
+      success: false,
+      error: `Total mpya (${newTotal}) haiwezi kuwa chini ya kiasi kilichokwisha kulipwa dhidi ya purchase hii (${allocatedTotal}).`,
+    };
+  }
+
   try {
     await prisma.$transaction(async (tx) => {
       for (const item of purchase.items) {

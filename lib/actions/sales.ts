@@ -300,6 +300,24 @@ export async function updateSale(saleId: string, input: EditSaleInput): Promise<
 
   const newTotal = items.reduce((sum, it) => sum + it.quantity * it.unitPrice, 0);
 
+  // Same reasoning as updatePurchase's equivalent check: a payment already recorded specifically
+  // against THIS sale (PayInvoicesButton's per-invoice allocation, CustomerPayment.saleId) would
+  // make this sale look overpaid/negative wherever its own remaining balance is shown
+  // (getOpenInvoicesForCustomer) if the new total shrinks below what that payment already covers.
+  if (sale.isCredit) {
+    const allocated = await prisma.customerPayment.aggregate({
+      where: { saleId },
+      _sum: { amount: true },
+    });
+    const allocatedTotal = allocated._sum.amount?.toNumber() ?? 0;
+    if (newTotal < allocatedTotal) {
+      return {
+        success: false,
+        error: `Total mpya (${newTotal}) haiwezi kuwa chini ya kiasi kilichokwisha kulipwa dhidi ya invoice hii (${allocatedTotal}).`,
+      };
+    }
+  }
+
   try {
     await prisma.$transaction(async (tx) => {
       for (const old of sale.items) {
